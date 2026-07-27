@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Use the current Flutter stable branch unless FLUTTER_REF is set in Vercel.
+FLUTTER_REF="${FLUTTER_REF:-stable}"
+FLUTTER_DIR="${HOME}/flutter"
+
+if ! command -v flutter >/dev/null 2>&1; then
+  if [ ! -d "${FLUTTER_DIR}/.git" ]; then
+    echo "Installing Flutter (${FLUTTER_REF})..."
+    git clone --depth 1 --branch "${FLUTTER_REF}" \
+      https://github.com/flutter/flutter.git "${FLUTTER_DIR}"
+  fi
+  export PATH="${FLUTTER_DIR}/bin:${PATH}"
+fi
+
+echo "Flutter version:"
+flutter --version
+flutter config --enable-web
+flutter pub get
+flutter build web --release
+
+test -f build/web/index.html
+printf '\nFlutter web output created successfully:\n'
+find build/web -maxdepth 1 -type f -printf '%f\n' | sort
